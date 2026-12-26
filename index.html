@@ -144,4 +144,120 @@ footer p{margin:4px 0}.overlay{position:fixed;inset:0;background:rgba(0,0,0,.5);
 <textarea id="cAddr" rows="2" placeholder="العنوان بالتفصيل"></textarea>
 <button class="wa-btn" onclick="sendOrder()">اطلب على واتساب 💬</button>
 </div>
-</div>https://claude.ai/artifact/5muySaYZVG6C1zCax8biDH#2121a6c7-432f.mdrsgdf1ztq.9350
+</div><script>
+const WA_NUMBER = '201023616344';
+
+const products = [
+ {id:1,emoji:'🍓',name:'مربى فراولة',desc:'فراولة طازجة بطعم زمان',tag:'الأكثر طلباً',bg:'#ffe0e8',big:120,small:60},
+ {id:2,emoji:'🥕',name:'مربى جزر',desc:'جزر طبيعي بنكهة مميزة',tag:'',bg:'#ffe9d1',big:100,small:50},
+ {id:3,emoji:'🍈',name:'مربى تين',desc:'تين طازج غني وحلو',tag:'',bg:'#efe3f7',big:120,small:60}
+];
+
+let sel = {1:'big',2:'big',3:'big'};
+let cart = [];
+
+function fmt(n){return n+' ج.م'}
+function sizeName(s){return s==='big'?'كبير (1 كيلو)':'صغير (نص كيلو)'}
+
+function renderProducts(){
+ const grid = document.getElementById('grid');
+ grid.innerHTML = products.map(p=>`
+  <div class="card">
+   <div class="card-img" style="background:${p.bg}">
+    ${p.tag?`<div class="tag">${p.tag}</div>`:''}
+    <span>${p.emoji}</span>
+   </div>
+   <div class="card-body">
+    <h3>${p.name}</h3>
+    <p>${p.desc}</p>
+    <div class="sizes">
+     <div class="size ${sel[p.id]==='big'?'on':''}" onclick="pick(${p.id},'big')">كبير<small>1 كيلو - ${p.big} ج.م</small></div>
+     <div class="size ${sel[p.id]==='small'?'on':''}" onclick="pick(${p.id},'small')">صغير<small>نص كيلو - ${p.small} ج.م</small></div>
+    </div>
+    <div class="price-row">
+     <div class="price">${p[sel[p.id]]} <small>ج.م</small></div>
+     <button class="add" onclick="addToCart(${p.id})">+</button>
+    </div>
+   </div>
+  </div>`).join('');
+}
+
+function pick(id,s){sel[id]=s;renderProducts()}
+
+function addToCart(id){
+ const s = sel[id];
+ const found = cart.find(i=>i.id===id&&i.size===s);
+ if(found) found.qty++; else cart.push({id,size:s,qty:1});
+ renderCart();
+ const c = document.getElementById('count');
+ c.classList.remove('pop'); void c.offsetWidth; c.classList.add('pop');
+ toast('اتضاف للسلة 🍓');
+}
+
+function changeQty(id,s,d){
+ const it = cart.find(i=>i.id===id&&i.size===s);
+ if(!it) return;
+ it.qty += d;
+ if(it.qty<=0) cart = cart.filter(i=>!(i.id===id&&i.size===s));
+ renderCart();
+}
+
+function renderCart(){
+ const box = document.getElementById('cartItems');
+ let total = 0, count = 0;
+ if(!cart.length){
+  box.innerHTML = '<div class="empty">السلة فاضية 🍓<br>ضيف مربى حلو!</div>';
+ } else {
+  box.innerHTML = cart.map(i=>{
+   const p = products.find(x=>x.id===i.id);
+   const line = p[i.size]*i.qty;
+   total += line; count += i.qty;
+   return `<div class="item">
+    <div class="em">${p.emoji}</div>
+    <div class="info"><b>${p.name}</b>${sizeName(i.size)}<br><small>${fmt(line)}</small></div>
+    <div class="qty"><button onclick="changeQty(${p.id},'${i.size}',-1)">-</button><b>${i.qty}</b><button onclick="changeQty(${p.id},'${i.size}',1)">+</button></div>
+   </div>`;
+  }).join('');
+ }
+ document.getElementById('total').textContent = fmt(total);
+ document.getElementById('count').textContent = count;
+}
+
+function toggleCart(){
+ document.getElementById('cart').classList.toggle('open');
+ document.getElementById('overlay').classList.toggle('open');
+}
+
+function toast(msg){
+ const t = document.getElementById('toast');
+ t.textContent = msg; t.classList.add('show');
+ setTimeout(()=>t.classList.remove('show'),1600);
+}
+
+function sendOrder(){
+ if(!cart.length){toast('السلة فاضية!');return}
+ const name = document.getElementById('cName').value.trim();
+ const phone = document.getElementById('cPhone').value.trim();
+ const addr = document.getElementById('cAddr').value.trim();
+ if(!name||!phone||!addr){toast('كمل بياناتك الأول');return}
+ let total = 0;
+ let msg = '🍓 *طلب جديد من مربى إيمي*\n\n';
+ cart.forEach(i=>{
+  const p = products.find(x=>x.id===i.id);
+  const line = p[i.size]*i.qty; total += line;
+  msg += `• ${p.name} - ${sizeName(i.size)} × ${i.qty} = ${line} ج.م\n`;
+ });
+ msg += `\n*الإجمالي: ${total} ج.م*\n\n`;
+ msg += `الاسم: ${name}\nالموبايل: ${phone}\nالعنوان: ${addr}`;
+ location.href = 'https://wa.me/'+WA_NUMBER+'?text='+encodeURIComponent(msg);
+}
+
+window.addEventListener('load',()=>{
+ setTimeout(()=>document.getElementById('loader').classList.add('hide'),700);
+});
+
+renderProducts();
+renderCart();
+</script>
+</body>
+</html>
